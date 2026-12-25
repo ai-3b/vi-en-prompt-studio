@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+
+# Packaging (PyInstaller)
+build/
+dist/
+*.spec
+
+# Local config & secrets (NEVER commit API keys)
+config.json
+.vi_en_prompt_studio/
+.env
+*.key
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

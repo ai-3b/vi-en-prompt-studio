@@ -1,0 +1,11 @@
+[project]
+name = "vi-en-prompt-studio"
+version = "1.0.0"
+description = "Standalone desktop app to translate Vietnamese prompts to English using the Gemini API and send them to popular AI platforms."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+build = ["pyinstaller>=6.0.0"]

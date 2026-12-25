@@ -1,0 +1,3 @@
+# Runtime chi su dung thu vien chuan Python 3 (khong can cai them package).
+# Bo comment dong duoi neu ban muon dong goi thanh file .exe / .app bang PyInstaller:
+# pyinstaller>=6.0.0

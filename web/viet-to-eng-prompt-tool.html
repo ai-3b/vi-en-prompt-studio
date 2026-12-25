@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VI → EN Prompt Tool (Gemini API)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #0b0f19;
+      color: #e5e7eb;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    body.light {
+      background-color: #f3f4f6;
+      color: #111827;
+    }
+    .card {
+      background-color: #131a2a;
+      border: 1px solid #243047;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    body.light .card {
+      background-color: #ffffff;
+      border: 1px solid #e5e7eb;
+    }
+    .input-box {
+      background-color: #0d1321;
+      border: 1px solid #2b3854;
+      color: #f3f4f6;
+    }
+    .input-box:focus {
+      outline: none;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+    body.light .input-box {
+      background-color: #f9fafb;
+      border: 1px solid #d1d5db;
+      color: #111827;
+    }
+    body.light .input-box:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+    .muted-text { color: #9ca3af; }
+    body.light .muted-text { color: #6b7280; }
+    .pill-inactive {
+      background-color: #1a2338;
+      border: 1px solid #2b3854;
+      color: #cbd5e1;
+    }
+    .pill-inactive:hover {
+      background-color: #24304c;
+    }
+    body.light .pill-inactive {
+      background-color: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      color: #374151;
+    }
+    body.light .pill-inactive:hover {
+      background-color: #e5e7eb;
+    }
+    .pill-active {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      border: 1px solid #818cf8;
+      color: #ffffff;
+    }
+    .ai-btn {
+      background-color: #182135;
+      border: 1px solid #2b3854;
+      color: #f1f5f9;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .ai-btn:hover {
+      transform: translateY(-1px);
+      border-color: #6366f1;
+      background-color: #1f2b45;
+    }
+    body.light .ai-btn {
+      background-color: #ffffff;
+      border: 1px solid #d1d5db;
+      color: #111827;
+    }
+    body.light .ai-btn:hover {
+      border-color: #4f46e5;
+      background-color: #f8fafc;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      animation: spin 0.8s linear infinite;
+    }
+    .toast-enter {
+      animation: fadeUp 0.2s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">VI → EN Prompt Studio</h1>
+          <p class="text-xs sm:text-sm muted-text">Chuyển prompt tiếng Việt sang tiếng Anh bằng Gemini API & gửi nhanh qua các AI</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="toggleSettingsBtn" type="button" class="pill-inactive px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+          <span>API Key</span>
+          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+
+        <button id="themeToggleBtn" type="button" aria-label="Đổi giao diện sáng/tối" class="pill-inactive p-2 rounded-lg cursor-pointer">
+          <svg id="sunIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- API Key & Model Config Panel -->
+    <section id="settingsPanel" class="card rounded-2xl p-4 sm:p-5 mb-5 shadow-md">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-semibold">Cấu hình Gemini API</h2>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 font-medium">Lưu cục bộ trên trình duyệt</span>
+        </div>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-400 hover:underline flex items-center gap-1">
+          Lấy API Key tại Google AI Studio
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-6">
+          <label for="apiKeyInput" class="block text-xs font-medium muted-text mb-1">Gemini API Key</label>
+          <div class="relative">
+            <input id="apiKeyInput" type="password" placeholder="AIzaSy..." autocomplete="off"
+              class="input-box w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm" />
+            <button id="toggleKeyVisibilityBtn" type="button" title="Ẩn/hiện API Key"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 muted-text hover:text-indigo-400 p-1 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="md:col-span-4">
+          <label for="modelSelect" class="block text-xs font-medium muted-text mb-1">Model Gemini</label>
+          <select id="modelSelect" class="input-box w-full rounded-xl px-3 py-2.5 text-sm cursor-pointer">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh &amp; tiết kiệm)</option>
+            <option value="gemini-helium">gemini-helium (Cân bằng tốc độ &amp; chất lượng)</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen (Hiệu năng cao)</option>
+            <option value="gemini-4-neon">gemini-4-neon (Chuyên sâu, chính xác)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Tương thích cũ)</option>
+            <option value="custom">Tự nhập mã model...</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <button id="saveConfigBtn" type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition cursor-pointer">
+            Lưu cấu hình
+          </button>
+        </div>
+      </div>
+
+      <div id="customModelWrap" class="mt-3 hidden">
+        <label for="customModelInput" class="block text-xs font-medium muted-text mb-1">Mã model Gemini tùy chỉnh</label>
+        <input id="customModelInput" type="text" placeholder="Ví dụ: gemini-3.5-flash-lite"
+          class="input-box w-full sm:w-80 rounded-xl px-3.5 py-2 text-sm" />
+      </div>
+    </section>
+
+    <!-- Mode Selector -->
+    <div class="flex flex-wrap items-center gap-2 mb-4">
+      <span class="text-xs font-medium muted-text mr-1">Chế độ chuyển đổi:</span>
+      <button type="button" data-mode="accurate" class="mode-btn pill-active px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer">Dịch sát nghĩa</button>
+      <button type="button" data-mode="optimize" class="mode-btn pill-inactive px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer">Tối ưu Prompt AI</button>
+      <button type="button" data-mode="visual" class="mode-btn pill-inactive px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer">Prompt Ảnh / Video</button>
+      <button type="button" data-mode="technical" class="mode-btn pill-inactive px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer">Code / Kỹ thuật</button>
+    </div>
+
+    <!-- Main Editor Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+      <!-- Vietnamese Input -->
+      <section class="card rounded-2xl p-4 sm:p-5 flex flex-col shadow-md">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-red-500/15 text-red-400">VI</span>
+            <h2 class="text-sm font-semibold">Prompt tiếng Việt</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="pasteViBtn" type="button" class="pill-inactive px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Dán</button>
+            <button id="clearViBtn" type="button" class="pill-inactive px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Xóa</button>
+          </div>
+        </div>
+
+        <textarea id="viInput" rows="8" placeholder="Nhập prompt tiếng Việt của bạn vào đây...&#10;Ví dụ: Viết kịch bản video ngắn 60 giây giới thiệu cách dùng AI tự động hóa công việc cho người mới bắt đầu."
+          class="input-box w-full flex-1 rounded-xl p-3.5 text-sm leading-relaxed resize-y min-h-[200px]"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-3 pt-1">
+          <span id="viStats" class="text-xs muted-text">0 ký tự · 0 từ</span>
+          <button id="translateBtn" type="button"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-sm font-semibold shadow-lg flex items-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer">
+            <svg id="translateIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <svg id="translateSpinner" class="w-4 h-4 spinner hidden" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span id="translateBtnText">Chuyển sang tiếng Anh</span>
+            <span class="hidden sm:inline text-[11px] opacity-75 font-normal">(Ctrl+Enter)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- English Output -->
+      <section class="card rounded-2xl p-4 sm:p-5 flex flex-col shadow-md">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">EN</span>
+            <h2 class="text-sm font-semibold">Prompt tiếng Anh</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="lastModelBadge" class="text-[11px] muted-text hidden sm:inline"></span>
+            <button id="retranslateBtn" type="button" title="Tạo bản dịch khác" class="pill-inactive px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Tạo lại</button>
+          </div>
+        </div>
+
+        <textarea id="enOutput" rows="8" placeholder="Kết quả prompt tiếng Anh sẽ xuất hiện ở đây. Bạn cũng có thể chỉnh sửa trực tiếp trước khi copy hoặc chuyển sang AI khác."
+          class="input-box w-full flex-1 rounded-xl p-3.5 text-sm leading-relaxed resize-y min-h-[200px]"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-3 pt-1">
+          <span id="enStats" class="text-xs muted-text">0 ký tự · 0 từ</span>
+          <button id="copyEnBtn" type="button"
+            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg flex items-center gap-2 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span id="copyBtnText">Copy Prompt Tiếng Anh</span>
+          </button>
+        </div>
+
+        <div id="errorBanner" class="hidden mt-3 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs leading-relaxed"></div>
+      </section>
+    </main>
+
+    <!-- Send to Popular AIs -->
+    <section class="card rounded-2xl p-4 sm:p-5 mb-5 shadow-md">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-semibold">Chuyển Prompt qua các AI phổ biến</h2>
+        <span class="text-xs muted-text">Tự động copy prompt tiếng Anh khi mở (một số nền tảng tự điền sẵn, số khác chỉ cần bấm Ctrl+V)</span>
+      </div>
+
+      <div id="aiButtonsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+    </section>
+
+    <!-- Recent History -->
+    <section class="card rounded-2xl p-4 sm:p-5 shadow-md">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-semibold">Lịch sử chuyển đổi gần đây (<span id="historyCount">0</span>)</h2>
+        <button id="clearHistoryBtn" type="button" class="text-xs text-red-400 hover:underline cursor-pointer">Xóa tất cả</button>
+      </div>
+      <div id="historyList" class="space-y-2">
+        <p class="text-xs muted-text py-2">Chưa có lịch sử. Hãy nhập prompt tiếng Việt và nhấn chuyển đổi.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-gray-900 border border-indigo-500/50 text-white text-sm font-medium shadow-2xl toast-enter"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        apiKey: 'vi_en_prompt_gemini_api_key',
+        model: 'vi_en_prompt_gemini_model',
+        customModel: 'vi_en_prompt_gemini_custom_model',
+        theme: 'vi_en_prompt_theme',
+        history: 'vi_en_prompt_history'
+      };
+
+      const MODE_INSTRUCTIONS = {
+        accurate:
+          'You are an expert Vietnamese-to-English prompt translator. Translate the user\'s Vietnamese prompt into natural, clear, accurate English while preserving every detail, constraint, formatting request, and tone. Return ONLY the final English prompt with no explanations, quotes, or preamble.',
+        optimize:
+          'You are an expert AI prompt engineer. Translate the user\'s Vietnamese prompt into English and refine it so it is crystal clear, well-structured, specific, and highly effective for LLMs (ChatGPT, Claude, Gemini). Keep the original intent intact without inventing contradictory requirements. Return ONLY the final English prompt with no explanations, quotes, or preamble.',
+        visual:
+          'You are an expert prompt engineer for AI image and video generators (Midjourney, Veo, Imagen, Sora). Convert the user\'s Vietnamese description into a vivid, concrete English visual prompt covering subject, action, composition, lighting, camera angle, and style when implied. Return ONLY the final English prompt with no explanations, quotes, or preamble.',
+        technical:
+          'You are a senior software engineer and translator. Translate the user\'s Vietnamese technical or coding prompt into precise English, preserving exact technical terminology, identifiers, code snippets, file names, and constraints. Return ONLY the final English prompt with no explanations, quotes, or preamble.'
+      };
+
+      const AI_TARGETS = [
+        {
+          id: 'chatgpt',
+          name: 'ChatGPT',
+          badge: 'Tự điền',
+          color: '#10a37f',
+          buildUrl: (p) => `https://chatgpt.com/?q=${encodeURIComponent(p)}`
+        },
+        {
+          id: 'claude',
+          name: 'Claude',
+          badge: 'Tự điền',
+          color: '#d97757',
+          buildUrl: (p) => `https://claude.ai/new?q=${encodeURIComponent(p)}`
+        },
+        {
+          id: 'gemini',
+          name: 'Gemini',
+          badge: 'Copy & Ctrl+V',
+          color: '#4285f4',
+          buildUrl: () => 'https://gemini.google.com/app'
+        },
+        {
+          id: 'perplexity',
+          name: 'Perplexity',
+          badge: 'Tự điền',
+          color: '#20b2aa',
+          buildUrl: (p) => `https://www.perplexity.ai/?q=${encodeURIComponent(p)}`
+        },
+        {
+          id: 'grok',
+          name: 'Grok',
+          badge: 'Tự điền',
+          color: '#9ca3af',
+          buildUrl: (p) => `https://grok.com/?q=${encodeURIComponent(p)}`
+        },
+        {
+          id: 'copilot',
+          name: 'Copilot',
+          badge: 'Tự điền',
+          color: '#3b82f6',
+          buildUrl: (p) => `https://copilot.microsoft.com/?q=${encodeURIComponent(p)}`
+        },
+        {
+          id: 'deepseek',
+          name: 'DeepSeek',
+          badge: 'Copy & Ctrl+V',
+          color: '#6366f1',
+          buildUrl: () => 'https://chat.deepseek.com/'
+        },
+        {
+          id: 'aistudio',
+          name: 'AI Studio',
+          badge: 'Copy & Ctrl+V',
+          color: '#a855f7',
+          buildUrl: () => 'https://aistudio.google.com/prompts/new_chat'
+        }
+      ];
+
+      let currentMode = 'accurate';
+      let isTranslating = false;
+      let historyItems = [];
+      let toastTimer = null;
+
+      // Safe localStorage helpers
+      function safeGet(key, fallback = '') {
+        try {
+          const v = localStorage.getItem(key);
+          return v !== null ? v : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          localStorage.setItem(key, value);
+        } catch (e) {
+          // Ignore storage errors in restricted contexts
+        }
+      }
+
+      // DOM elements
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const modelSelect = document.getElementById('modelSelect');
+      const customModelWrap = document.getElementById('customModelWrap');
+      const customModelInput = document.getElementById('customModelInput');
+      const saveConfigBtn = document.getElementById('saveConfigBtn');
+      const toggleSettingsBtn = document.getElementById('toggleSettingsBtn');
+      const settingsPanel = document.getElementById('settingsPanel');
+      const toggleKeyVisibilityBtn = document.getElementById('toggleKeyVisibilityBtn');
+      const apiStatusDot = document.getElementById('apiStatusDot');
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const sunIcon = document.getElementById('sunIcon');
+      const moonIcon = document.getElementById('moonIcon');
+
+      const viInput = document.getElementById('viInput');
+      const enOutput = document.getElementById('enOutput');
+      const viStats = document.getElementById('viStats');
+      const enStats = document.getElementById('enStats');
+      const pasteViBtn = document.getElementById('pasteViBtn');
+      const clearViBtn = document.getElementById('clearViBtn');
+      const translateBtn = document.getElementById('translateBtn');
+      const translateIcon = document.getElementById('translateIcon');
+      const translateSpinner = document.getElementById('translateSpinner');
+      const translateBtnText = document.getElementById('translateBtnText');
+      const retranslateBtn = document.getElementById('retranslateBtn');
+      const copyEnBtn = document.getElementById('copyEnBtn');
+      const copyBtnText = document.getElementById('copyBtnText');
+      const lastModelBadge = document.getElementById('lastModelBadge');
+      const errorBanner = document.getElementById('errorBanner');
+      const aiButtonsGrid = document.getElementById('aiButtonsGrid');
+      const historyList = document.getElementById('historyList');
+      const historyCount = document.getElementById('historyCount');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+      const toastEl = document.getElementById('toast');
+
+      function showToast(msg, duration = 2600) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, duration);
+      }
+
+      function countWords(text) {
+        const trimmed = text.trim();
+        return trimmed ? trimmed.split(/\s+/).length : 0;
+      }
+
+      function updateStats() {
+        const viText = viInput.value;
+        const enText = enOutput.value;
+        viStats.textContent = `${viText.length} ký tự · ${countWords(viText)} từ`;
+        enStats.textContent = `${enText.length} ký tự · ${countWords(enText)} từ`;
+      }
+
+      function getActiveModel() {
+        if (modelSelect.value === 'custom') {
+          return customModelInput.value.trim() || 'gemini-3.5-flash-lite';
+        }
+        return modelSelect.value;
+      }
+
+      function updateApiStatus() {
+        const hasKey = apiKeyInput.value.trim().length > 0;
+        apiStatusDot.className = `w-2 h-2 rounded-full ${hasKey ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      }
+
+      function applyTheme(theme) {
+        if (theme === 'light') {
+          document.body.classList.add('light');
+          sunIcon.classList.add('hidden');
+          moonIcon.classList.remove('hidden');
+        } else {
+          document.body.classList.remove('light');
+          sunIcon.classList.remove('hidden');
+          moonIcon.classList.add('hidden');
+        }
+      }
+
+      async function copyTextToClipboard(text) {
+        if (!text) return false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (e) {
+          // Fallback below
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function renderAiButtons() {
+        aiButtonsGrid.innerHTML = '';
+        AI_TARGETS.forEach((ai) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ai-btn rounded-xl px-3.5 py-3 flex items-center justify-between gap-2 text-left cursor-pointer';
+          btn.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${ai.color};"></span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold truncate">${ai.name}</div>
+                <div class="text-[11px] muted-text truncate">${ai.badge}</div>
+              </div>
+            </div>
+            <svg class="w-4 h-4 muted-text shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          `;
+          btn.addEventListener('click', async () => {
+            const promptText = enOutput.value.trim();
+            if (!promptText) {
+              showToast('Chưa có prompt tiếng Anh để chuyển. Hãy dịch hoặc nhập prompt trước.');
+              return;
+            }
+            const copied = await copyTextToClipboard(promptText);
+            const url = ai.buildUrl(promptText);
+            window.open(url, '_blank', 'noopener,noreferrer');
+            if (ai.badge === 'Tự điền') {
+              showToast(`Đã mở ${ai.name}${copied ? ' & copy dự phòng vào clipboard' : ''}!`);
+            } else {
+              showToast(`Đã copy & mở ${ai.name} — nhấn Ctrl+V (hoặc Cmd+V) để dán!`);
+            }
+          });
+          aiButtonsGrid.appendChild(btn);
+        });
+      }
+
+      function saveHistory(viText, enText, model, mode) {
+        const entry = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          vi: viText,
+          en: enText,
+          model,
+          mode,
+          time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+        };
+        historyItems = [entry, ...historyItems.filter((item) => item.vi !== viText || item.en !== enText)].slice(0, 15);
+        safeSet(STORAGE_KEYS.history, JSON.stringify(historyItems));
+        renderHistory();
+      }
+
+      function renderHistory() {
+        historyCount.textContent = String(historyItems.length);
+        if (!historyItems.length) {
+          historyList.innerHTML = '<p class="text-xs muted-text py-2">Chưa có lịch sử. Hãy nhập prompt tiếng Việt và nhấn chuyển đổi.</p>';
+          return;
+        }
+        historyList.innerHTML = '';
+        const modeLabels = {
+          accurate: 'Dịch sát nghĩa',
+          optimize: 'Tối ưu AI',
+          visual: 'Ảnh / Video',
+          technical: 'Kỹ thuật'
+        };
+        historyItems.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'rounded-xl p-3 border border-slate-700/40 bg-slate-800/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+          if (document.body.classList.contains('light')) {
+            row.className = 'rounded-xl p-3 border border-gray-200 bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+          }
+          const textWrap = document.createElement('div');
+          textWrap.className = 'min-w-0 flex-1 space-y-1';
+
+          const meta = document.createElement('div');
+          meta.className = 'text-[11px] muted-text flex flex-wrap items-center gap-2';
+          meta.textContent = `${item.time} · ${modeLabels[item.mode] || item.mode} · ${item.model}`;
+
+          const viLine = document.createElement('div');
+          viLine.className = 'text-xs muted-text truncate';
+          viLine.textContent = `VI: ${item.vi}`;
+
+          const enLine = document.createElement('div');
+          enLine.className = 'text-sm font-medium truncate';
+          enLine.textContent = `EN: ${item.en}`;
+
+          textWrap.appendChild(meta);
+          textWrap.appendChild(viLine);
+          textWrap.appendChild(enLine);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1.5 shrink-0';
+
+          const loadBtn = document.createElement('button');
+          loadBtn.type = 'button';
+          loadBtn.className = 'pill-inactive px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer';
+          loadBtn.textContent = 'Mở lại';
+          loadBtn.addEventListener('click', () => {
+            viInput.value = item.vi;
+            enOutput.value = item.en;
+            lastModelBadge.textContent = item.model;
+            updateStats();
+            showToast('Đã tải lại prompt từ lịch sử');
+          });
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 text-xs font-medium cursor-pointer';
+          copyBtn.textContent = 'Copy EN';
+          copyBtn.addEventListener('click', async () => {
+            const ok = await copyTextToClipboard(item.en);
+            showToast(ok ? 'Đã copy prompt tiếng Anh!' : 'Không thể copy tự động');
+          });
+
+          actions.appendChild(loadBtn);
+          actions.appendChild(copyBtn);
+
+          row.appendChild(textWrap);
+          row.appendChild(actions);
+          historyList.appendChild(row);
+        });
+      }
+
+      function setTranslating(loading) {
+        isTranslating = loading;
+        translateBtn.disabled = loading;
+        retranslateBtn.disabled = loading;
+        if (loading) {
+          translateIcon.classList.add('hidden');
+          translateSpinner.classList.remove('hidden');
+          translateBtnText.textContent = 'Đang chuyển đổi...';
+        } else {
+          translateIcon.classList.remove('hidden');
+          translateSpinner.classList.add('hidden');
+          translateBtnText.textContent = 'Chuyển sang tiếng Anh';
+        }
+      }
+
+      function showError(msg) {
+        errorBanner.textContent = msg;
+        errorBanner.classList.remove('hidden');
+      }
+
+      function clearError() {
+        errorBanner.textContent = '';
+        errorBanner.classList.add('hidden');
+      }
+
+      async function translatePrompt() {
+        if (isTranslating) return;
+        clearError();
+
+        const viText = viInput.value.trim();
+        if (!viText) {
+          showToast('Vui lòng nhập prompt tiếng Việt trước.');
+          viInput.focus();
+          return;
+        }
+
+        const apiKey = apiKeyInput.value.trim();
+        if (!apiKey) {
+          settingsPanel.classList.remove('hidden');
+          apiKeyInput.focus();
+          showError('Chưa có Gemini API Key. Vui lòng nhập API Key ở mục cấu hình phía trên (lưu cục bộ trên trình duyệt của bạn).');
+          return;
+        }
+
+        const model = getActiveModel();
+        const systemInstruction = MODE_INSTRUCTIONS[currentMode] || MODE_INSTRUCTIONS.accurate;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        setTranslating(true);
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: systemInstruction }]
+              },
+              contents: [
+                {
+                  role: 'user',
+                  parts: [{ text: viText }]
+                }
+              ]
+            })
+          });
+
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            const apiMessage = (data && data.error && data.error.message) ? data.error.message : `Lỗi HTTP ${response.status}`;
+            throw new Error(apiMessage);
+          }
+
+          const candidates = data && data.candidates;
+          const parts = candidates && candidates[0] && candidates[0].content && candidates[0].content.parts;
+          const englishText = Array.isArray(parts)
+            ? parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('').trim()
+            : '';
+
+          if (!englishText) {
+            throw new Error('Gemini API không trả về nội dung văn bản. Hãy thử kiểm tra lại prompt hoặc đổi model.');
+          }
+
+          enOutput.value = englishText;
+          lastModelBadge.textContent = model;
+          updateStats();
+          saveHistory(viText, englishText, model, currentMode);
+          showToast('Chuyển sang tiếng Anh thành công!');
+        } catch (err) {
+          showError(`Không gọi được Gemini API (${model}): ${err.message}`);
+        } finally {
+          setTranslating(false);
+        }
+      }
+
+      // Event bindings
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentMode = btn.dataset.mode;
+          document.querySelectorAll('.mode-btn').forEach((b) => {
+            if (b === btn) {
+              b.classList.remove('pill-inactive');
+              b.classList.add('pill-active');
+            } else {
+              b.classList.remove('pill-active');
+              b.classList.add('pill-inactive');
+            }
+          });
+        });
+      });
+
+      toggleSettingsBtn.addEventListener('click', () => {
+        settingsPanel.classList.toggle('hidden');
+      });
+
+      toggleKeyVisibilityBtn.addEventListener('click', () => {
+        apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
+      });
+
+      modelSelect.addEventListener('change', () => {
+        if (modelSelect.value === 'custom') {
+          customModelWrap.classList.remove('hidden');
+        } else {
+          customModelWrap.classList.add('hidden');
+        }
+      });
+
+      saveConfigBtn.addEventListener('click', () => {
+        safeSet(STORAGE_KEYS.apiKey, apiKeyInput.value.trim());
+        safeSet(STORAGE_KEYS.model, modelSelect.value);
+        safeSet(STORAGE_KEYS.customModel, customModelInput.value.trim());
+        updateApiStatus();
+        if (apiKeyInput.value.trim()) {
+          settingsPanel.classList.add('hidden');
+        }
+        showToast('Đã lưu cấu hình Gemini API!');
+      });
+
+      themeToggleBtn.addEventListener('click', () => {
+        const next = document.body.classList.contains('light') ? 'dark' : 'light';
+        applyTheme(next);
+        safeSet(STORAGE_KEYS.theme, next);
+        renderHistory();
+      });
+
+      viInput.addEventListener('input', updateStats);
+      enOutput.addEventListener('input', updateStats);
+
+      viInput.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          translatePrompt();
+        }
+      });
+
+      pasteViBtn.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const text = await navigator.clipboard.readText();
+            if (text) {
+              viInput.value = text;
+              updateStats();
+              showToast('Đã dán từ clipboard');
+              return;
+            }
+          }
+          showToast('Trình duyệt chặn đọc clipboard. Hãy nhấn Ctrl+V trực tiếp vào ô nhập.');
+        } catch (e) {
+          showToast('Hãy nhấn Ctrl+V trực tiếp vào ô nhập.');
+        }
+      });
+
+      clearViBtn.addEventListener('click', () => {
+        viInput.value = '';
+        updateStats();
+        clearError();
+        viInput.focus();
+      });
+
+      translateBtn.addEventListener('click', translatePrompt);
+      retranslateBtn.addEventListener('click', translatePrompt);
+
+      copyEnBtn.addEventListener('click', async () => {
+        const text = enOutput.value.trim();
+        if (!text) {
+          showToast('Chưa có prompt tiếng Anh để copy.');
+          return;
+        }
+        const ok = await copyTextToClipboard(text);
+        if (ok) {
+          const prev = copyBtnText.textContent;
+          copyBtnText.textContent = 'Đã copy!';
+          showToast('Đã copy prompt tiếng Anh vào clipboard!');
+          setTimeout(() => {
+            copyBtnText.textContent = prev;
+          }, 1500);
+        } else {
+          showToast('Không thể copy tự động. Hãy chọn văn bản và nhấn Ctrl+C.');
+        }
+      });
+
+      clearHistoryBtn.addEventListener('click', () => {
+        historyItems = [];
+        safeSet(STORAGE_KEYS.history, '[]');
+        renderHistory();
+        showToast('Đã xóa lịch sử chuyển đổi');
+      });
+
+      // Initialize state
+      const savedKey = safeGet(STORAGE_KEYS.apiKey, '');
+      const savedModel = safeGet(STORAGE_KEYS.model, 'gemini-3.5-flash-lite');
+      const savedCustomModel = safeGet(STORAGE_KEYS.customModel, '');
+      const savedTheme = safeGet(STORAGE_KEYS.theme, 'dark');
+
+      apiKeyInput.value = savedKey;
+      if ([...modelSelect.options].some((o) => o.value === savedModel)) {
+        modelSelect.value = savedModel;
+      }
+      customModelInput.value = savedCustomModel;
+      if (modelSelect.value === 'custom') {
+        customModelWrap.classList.remove('hidden');
+      }
+      if (savedKey) {
+        settingsPanel.classList.add('hidden');
+      }
+
+      try {
+        const parsed = JSON.parse(safeGet(STORAGE_KEYS.history, '[]'));
+        if (Array.isArray(parsed)) historyItems = parsed;
+      } catch (e) {
+        historyItems = [];
+      }
+
+      applyTheme(savedTheme);
+      updateApiStatus();
+      updateStats();
+      renderAiButtons();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
